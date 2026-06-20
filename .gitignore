@@ -1,0 +1,11 @@
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+*-debug.log
+
+# OS
+.DS_Store
+
+# Dependencies
+node_modules/

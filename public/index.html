@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Irrigation Needs Invoice Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Sacramento&display=swap" rel="stylesheet">
+    <style>
+        /* General HTML and Body Styling to ensure full background coverage */
+        html, body {
+            height: 100%; /* Make sure both html and body take full viewport height */
+            margin: 0;
+            padding: 0; /* Remove default padding/margin from body */
+            font-family: 'Inter', Arial, sans-serif;
+            box-sizing: border-box; /* Include padding in height calculation */
+            overflow-y: auto; /* Allow scrolling if content overflows */
+        }
+
+        /* Body Styling for the full page background image */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center; /* Center content vertically */
+            min-height: 100vh; /* Ensure body takes full viewport height */
+
+            /* Background image for the entire body */
+            background: url('https://www.twl-irrigation.com/wp-content/uploads/2023/03/Irrigation-Field.jpg') center / cover no-repeat fixed;
+            position: relative; /* Needed for pseudo-element overlay */
+        }
+
+        /* Overlay for the body background image to improve text readability */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.3); /* Subtle dark overlay for readability */
+            z-index: -1; /* Place behind container but above body background */
+        }
+
+        /* Container for the main invoice form and preview */
+        .container {
+            background-color: rgba(255, 255, 255, 0.9); /* Slightly transparent white background */
+            padding: 30px;
+            border-radius: 12px; /* More rounded corners */
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15); /* Softer, larger shadow */
+            max-width: 950px; /* Slightly wider */
+            width: 100%;
+            transition: all 0.5s ease-in-out; /* Smooth transitions for page changes */
+            margin: 20px; /* Margin around the container to allow background to show */
+        }
+
+        /* Page Management Styles */
+        .page {
+            display: none; /* Hidden by default */
+            animation: fadeIn 0.6s ease-out; /* Fade in animation */
+        }
+        .page.active {
+            display: block; /* Active page is shown */
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header Styling (Form and Landing) */
+        header {
+            text-align: center;
+            border-bottom: 2px solid #004d00;
+            padding-bottom: 1px; /* Further reduced */
+            margin-bottom: 2px; /* Further reduced */
+            background-color: #e6ffe6;
+            border-radius: 8px;
+            padding-top: 1px; /* Further reduced */
+        }
+
+        header h1 {
+            color: #004d00;
+            margin: 0;
+            font-size: 2.1em;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        /* MODIFIED: Increased font size for header paragraphs (company address) */
+        header p {
+            color: #444;
+            margin: 0;
+            font-size: 0.85em; /* Increased for "Address under Irrigation needs" */
+            line-height: 1.1;
+        }
+
+        /* Landing Page Specific Styles */
+        #landingPage {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: scaleIn 0.7s ease-out;
+            position: relative;
+            padding: 50px 20px;
+        }
+
+        #landingPage header {
+            background-color: rgba(230, 255, 230, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #landingPage header h1 {
+            color: #004d00;
+            text-shadow: none;
+        }
+
+        #landingPage header p {
+            color: #444;
+            text-shadow: none;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .main-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 40px;
+            width: 80%;
+            max-width: 350px;
+        }
+
+        .main-buttons button {
+            background: linear-gradient(145deg, #007f00, #004d00);
+            color: white;
+            padding: 20px 30px;
+            font-size: 1.4em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(0, 102, 0, 0.4);
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .main-buttons button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 102, 0, 0.5);
+            background: linear-gradient(145deg, #004d00, #007f00);
+        }
+
+        /* Navigation Buttons (Back to Home) */
+        .back-button {
+            background-color: #555;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: background-color 0.3s ease;
+            font-size: 1em;
+            display: inline-block;
+        }
+
+        .back-button:hover {
+            background-color: #333;
+        }
+
+        /* General Spacing for Form Sections and Headings */
+        .invoice-form, .invoice-preview, h3 {
+            margin-bottom: 20px;
+        }
+
+        /* Styles for side-by-side form rows */
+        .flex-form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .flex-form-row .form-group {
+            flex: 1;
+            min-width: 250px;
+            margin-bottom: 0;
+        }
+
+        /* Styling for individual form input groups */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            box-sizing: border-box;
+            border: 1px solid #cceccc;
+            border-radius: 6px;
+            font-size: 1em;
+            background-color: #f8fff8;
+        }
+        .form-group input:focus {
+            border-color: #006600;
+            box-shadow: 0 0 0 3px rgba(0, 102, 0, 0.2);
+            outline: none;
+        }
+
+        /* MODIFIED: Styles for Invoice Number and Date Input Fields */
+        #invoiceNumber,
+        #invoiceDate {
+            font-size: 1.3em; /* Increased font size */
+        }
+        #invoiceNumber {
+            margin-left: 5px; /* Reduced margin to move it closer */
+        }
+        #invoiceDate {
+            margin-right: 5px; /* Reduced margin to move it closer */
+        }
+
+        /* Table styling for invoice items input */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        table th, table td {
+            border: 1px solid #e0e0e0;
+            padding: 10px;
+            text-align: left;
+        }
+
+        table th {
+            background-color: #f0fdf0;
+            font-size: 0.9em; /* Adjusted for better visibility */
+            color: #004d00;
+        }
+        
+        /* MODIFIED: Increased font size for item input fields */
+        table td input {
+            border: 1px solid #d4edda;
+            padding: 6px;
+            width: 100%;
+            box-sizing: border-box;
+            background-color: #ffffff;
+            border-radius: 4px;
+            font-size: 0.95em; /* This is the input in the form itself */
+        }
+        table td input:focus {
+            border-color: #006600;
+            box-shadow: 0 0 0 2px rgba(0, 102, 0, 0.1);
+            outline: none;
+        }
+
+        /* General Button styling */
+        button {
+            background-color: #006600;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #004d00;
+            transform: translateY(-1px);
+        }
+        
+        #button-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        /* Styling for subtotal, tax, and total display */
+        .totals {
+            text-align: right;
+            font-size: 1.2em;
+            font-weight: bold;
+            padding-top: 15px;
+            border-top: 1px dashed #cceccc;
+            margin-top: 25px;
+        }
+
+        .totals #cgstTaxRateInput, .totals #sgstTaxRateInput, .totals #igstTaxRateInput {
+            width: 70px;
+            text-align: right;
+            border: 1px solid #ccc;
+            padding: 4px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            background-color: #fdfdfd;
+        }
+
+        /* New styles for displaying totals */
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+        .total-row .label {
+            font-weight: bold;
+        }
+        .total-row .value {
+            min-width: 120px;
+            text-align: right;
+        }
+       
+        /* Styling for the invoice preview section */
+        .invoice-preview {
+            border-top: 2px solid #004d00;
+            /* Changed margin-top to add space above the preview header */
+            margin-top: 30px; 
+            background-color: #fdfdfd;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        /* Spacing for sections within the preview */
+        .preview-header, .preview-customer, .preview-items {
+            margin-bottom: 20px;
+        }
+        /* No margin-bottom for preview-totals, it's now directly above others */
+        .preview-totals-summary {
+            margin-bottom: 0;
+        }
+
+
+        /* Styles for the invoice preview header */
+        .invoice-preview .preview-header {
+            display: flex; /* Keep flex for main items */
+            justify-content: center; /* Center main content */
+            align-items: center;
+            padding-bottom: 2px;
+            margin-bottom: 0px;
+            border-bottom: 2px solid #004d00;
+            position: relative; /* Essential for absolute QR positioning */
+        }
+
+        /* Left branding container for logo */
+        .left-header-branding {
+            display: none; /* Keep hidden */
+        }
+        
+        /* Central block for combined titles and details */
+        .main-header-center {
+            flex-grow: 1; /* Allow it to take available space */
+            text-align: center; /* Center its content */
+            /* Removed padding-right to allow true centering */
+        }
+
+        /* Specific styles for TAX INVOICE title */
+        .main-header-center .tax-invoice-title {
+            margin-top: 5px; /* Moved down from -5px to 5px */
+            margin-bottom: 0; /* No margin below */
+            font-size: 2.0em; /* Second largest font size */
+            font-weight: bold;
+            line-height: 1; /* Tight line height */
+            color: #004d00; /* Ensure color */
+        }
+
+        /* Specific styles for company name below TAX INVOICE */
+        .main-header-center .company-name-small-for-print {
+            font-size: 2.5em; /* Largest font size */
+            font-weight: 700;
+            color: #004d00;
+            margin: 0; /* No margin */
+            line-height: 1; /* Tight line height */
+        }
+
+        /* MODIFIED: Increased font size for address and contact lines in the preview header */
+        .main-header-center p {
+            margin: 0; /* Override any default margins */
+            padding: 0; /* Override any default paddings */
+            font-size: 0.85em; /* Increased for "Address under Irrigation needs" */
+            line-height: 1; /* Very tight line height */
+            color: #444; /* Ensure color */
+        }
+
+
+        /* QR code in preview header */
+        #qrcode-container {
+            position: absolute; /* Take out of flex flow */
+            right: 20px; /* Adjust position from right edge */
+            top: -5px; /* Adjusted to move QR code higher, from 5px to -5px */
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        /* Ensure the QR code canvas takes full size of its container */
+        #qrcode-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Left alignment for the specific invoice details below the centered block */
+        .preview-header .left-aligned {
+            text-align: left;
+            margin-top: 0px; /* Reduced to 0 for minimum gap */
+        }
+
+        /* MODIFIED: Flexbox for Invoice # and Date in preview */
+        .preview-invoice-details-row {
+            display: flex;
+            justify-content: space-between; /* Space out items */
+            align-items: baseline; /* Align them on the same text baseline */
+            width: 100%;
+            padding: 0 120px 0 10px; /* Adjusted padding: 10px left, 120px right */
+            margin-bottom: 3px; /* Consistent */
+        }
+
+        /* MODIFIED: Invoice # and Date text in preview */
+        .preview-invoice-details-row p {
+            margin: 0;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+        .preview-invoice-details-row p span {
+            font-size: 1.2em; /* Adjusted font size for content */
+            font-weight: bold; /* Made content bold */
+        }
+
+        .preview-customer p, .preview-items table {
+            margin: 0;
+        }
+
+        /* MODIFIED: Container for two columns within preview-customer */
+        .preview-customer {
+            border: 1px solid #d4edda;
+            padding: 5px; 
+            margin-bottom: 8px; 
+            background-color: #fafffa;
+            border-radius: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px; /* Space between the two columns */
+        }
+
+        .preview-customer .customer-col {
+            flex: 1; /* Each column takes equal width */
+            min-width: 300px; /* Minimum width before wrapping */
+        }
+        
+        /* MODIFIED: Increased font size for "Details of Receiver" and "Shipping Details" headings */
+        .preview-customer h3 {
+            margin-top: 0;
+            margin-bottom: 5px; 
+            color: #006600;
+            width: 100%; /* Make heading take full width of its column */
+            font-size: 1.1em; /* Increased for "Details of Receiver" and "Shipping details" (Highest) */
+        }
+        /* MODIFIED: Increased font size for customer and shipping details content */
+        .preview-customer p {
+            margin-bottom: 0;
+            color: #555;
+            font-size: 1em; /* Increased for customer and shipping details content (Second Highest) */
+            line-height: 1.3; /* Adjust line height for readability */
+        }
+        .preview-customer p strong {
+            display: inline-block;
+            min-width: 80px; /* Sufficient width for label */
+        }
+        /* NEW: Make content inside customer and shipping details bold */
+        .preview-customer p span {
+            font-weight: bold;
+        }
+
+
+        /* New flexible container for the summary and footer blocks */
+        .invoice-summary-block {
+            display: flex;
+            flex-wrap: wrap; /* Allow wrapping on smaller screens */
+            justify-content: space-between;
+            align-items: flex-start; /* Align items to the top (Total in Words starts higher) */
+            margin-top: 20px; /* Space below items table */
+            border-top: 1px dashed #cceccc; /* Border above this section */
+            padding-top: 20px;
+            width: 100%;
+        }
+
+        /* Left column for Total in Words and Banking Details */
+        .summary-left-column {
+            flex: 1; /* Take up available space */
+            min-width: 350px; /* Minimum width before wrapping */
+            box-sizing: border-box;
+            padding-right: 20px; /* Space from the right column */
+            display: flex;
+            flex-direction: column;
+            gap: 15px; /* Space between total words and banking details */
+        }
+
+        .preview-total-words-section {
+            font-style: italic;
+            font-size: 0.9em;
+            text-align: left;
+            color: #444;
+            /* No padding-right here, handled by parent column */
+        }
+        .preview-total-words-section strong {
+            font-weight: bold;
+        }
+
+        .banking-details {
+            border: 1px solid #d4edda;
+            padding: 10px;
+            margin-top: 0; /* No top margin as it's part of a flex column */
+            text-align: left;
+            font-size: 0.85em;
+            background-color: #f9fff9;
+            border-radius: 8px;
+            box-shadow: inset 0 0 8px rgba(0, 102, 0, 0.05);
+            /* margin-bottom handled by gap of parent column */
+        }
+
+        .banking-details p {
+            margin: 2px 0;
+            color: #333;
+            font-size: 0.8em; /* Adjusted for better readability */
+        }
+
+        .banking-details strong {
+            color: #006600;
+            font-weight: 700;
+        }
+        .banking-details h3 {
+            color: #004d00;
+            margin-top: 0;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 5px;
+            font-size: 0.9em; /* Adjusted for better readability */
+        }
+
+        /* Right column for Totals Summary and Digital Signature */
+        .summary-right-column {
+            flex-shrink: 0; /* Prevent shrinking */
+            width: 300px; /* Fixed width for alignment */
+            box-sizing: border-box;
+            padding-left: 20px; /* Space from left column */
+            display: flex;
+            flex-direction: column;
+            align-items: stretch; /* Stretch children to fill width */
+        }
+
+        .invoice-preview .preview-totals-summary {
+            width: 100%; /* Take full width of its column */
+            margin-left: 0; /* Remove auto margin */
+            margin-right: 0; /* Remove auto margin */
+            padding: 10px;
+            background-color: #f0fdf0;
+            border: 1px solid #cceccc;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            margin-top: 0; /* No top margin as it's first in its column */
+            margin-bottom: 5px; /* MODIFIED: Reduced space before signature block */
+        }
+
+        /* Style for each individual total line (Subtotal, IGST, CGST, SGST, Total Tax, Total) */
+        .preview-totals-summary .total-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 5px;
+            width: 100%;
+        }
+
+        /* Style for the labels within each total line */
+        .preview-totals-summary .total-line .label-text {
+            font-weight: normal; 
+            color: #333; 
+            flex-grow: 1;
+            text-align: left;
+            font-size: 0.95em; /* Adjusted for consistency with items */
+        }
+
+        /* Style for the numerical values within each total line */
+        .preview-totals-summary .total-line .value-text {
+            font-weight: bold; 
+            color: #004d00; 
+            text-align: right;
+            min-width: 80px;
+            font-size: 0.95em; /* Adjusted for consistency with items */
+        }
+        /* Specifically for the final total */
+        .preview-totals-summary .total-line strong span#previewTotal {
+            font-size: 1.05em; /* Slightly larger for the final total */
+        }
+
+        .digital-signature-block {
+            text-align: right; /* Align signature to the right within its column */
+            width: 100%; /* Take full width of its column */
+            margin-top: 25px; /* ADDED: To move the signature block down */
+        }
+        
+        /* MODIFIED: Reduced font-size to 2.5em to prevent overlap */
+        .digital-signature-block .signature-text {
+            font-family: 'Sacramento', cursive; /* Use the script font */
+            font-size: 2.5em; /* Large size for impact - REDUCED FROM 3.5em */
+            line-height: 0.5; /* Reduce line height for a tighter signature look */
+            display: block; /* Make it take its own line */
+            margin-bottom: 0px; /* Adjust spacing */
+            color: #000;
+            font-weight: normal;
+        }
+
+        .digital-signature-block p {
+            margin-top: 5px; /* Reduced space from signature to designation */
+            border-top: 1px solid #000;
+            display: inline-block;
+            padding-top: 5px;
+            font-weight: bold;
+        }
+
+
+        /* Styles for Invoice History */
+        #invoiceHistoryListSection {
+            margin-top: 30px;
+            padding-top: 20px;
+        }
+
+        #invoiceHistoryListSection h2 {
+            margin-bottom: 20px;
+            color: #004d00;
+            font-size: 1.8em;
+            text-align: center;
+        }
+
+        #invoiceSearchInput { /* NEW: Style for the search input */
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin: 10px 0 20px 0;
+            border: 1px solid #cceccc;
+            border-radius: 6px;
+            font-size: 1em;
+            background-color: #f8fff8;
+            box-sizing: border-box;
+        }
+        #invoiceSearchInput:focus {
+            border-color: #006600;
+            box-shadow: 0 0 0 3px rgba(0, 102, 0, 0.2);
+            outline: none;
+        }
+
+        #invoiceList {
+            list-style: none;
+            padding: 0;
+        }
+
+        #invoiceList li {
+            background-color: #e6ffe6;
+            border: 1px solid #cceccc;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: flex-start;
+            box-shadow: 0 2px 5px rgba(0, 102, 0, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        #invoiceList li:hover {
+            background-color: #d9f2d9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 102, 0, 0.15);
+        }
+
+        #invoiceList li .invoice-info {
+            flex-grow: 1;
+            font-size: 1.05em;
+            color: #333;
+        }
+        #invoiceList li .invoice-info strong {
+            color: #004d00;
+            font-size: 1.1em;
+        }
+
+        #invoiceList li .invoice-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        #invoiceList li .view-btn, #invoiceList li .delete-btn {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            border-radius: 5px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        #invoiceList li .delete-btn {
+            background-color: #d9534f;
+        }
+        #invoiceList li .delete-btn:hover {
+            background-color: #c9302c;
+        }
+        #invoiceList li .view-btn {
+            background-color: #007bff;
+        }
+        #invoiceList li .view-btn:hover {
+            background-color: #0056b3;
+        }
+
+        #loadingIndicator {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            font-size: 1.2em;
+            color: #006600;
+            font-weight: 600;
+        }
+
+        /* Custom Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal-overlay.visible {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: #fff;
+            padding: 35px;
+            border-radius: 10px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            transform: translateY(-30px);
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+            border: 1px solid #cceccc;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: #333;
+            font-size: 1.4em;
+            font-weight: 600;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .modal-buttons button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border-radius: 7px;
+            min-width: 100px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        .modal-buttons .confirm-yes {
+            background-color: #006600;
+        }
+        .modal-buttons .confirm-yes:hover {
+            background-color: #004d00;
+            transform: scale(1.05);
+        }
+        .modal-buttons .confirm-no {
+            background-color: #6c757d;
+        }
+        .modal-buttons .confirm-no:hover {
+            background-color: #5a6268;
+            transform: scale(1.05);
+        }
+
+        /* Status Message Styles */
+        #statusMessage {
+            text-align: center;
+            padding: 12px;
+            margin-top: 25px;
+            border-radius: 6px;
+            display: none;
+            font-weight: bold;
+            font-size: 1.05em;
+            animation: slideIn 0.4s forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin-left: 10px;
+                margin-right: 10px;
+            }
+            header h1 {
+                font-size: 2em;
+            }
+            header p { /* MODIFIED: Adjusted for smaller screens */
+                font-size: 0.8em;
+            }
+            .main-buttons button {
+                font-size: 1.1em;
+                padding: 12px 20px;
+            }
+            .flex-form-row .form-group {
+                width: 100%;
+            }
+            /* Adjust the summary block for smaller screens to stack */
+            .invoice-summary-block {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px; /* Space between stacked columns */
+            }
+            .summary-left-column,
+            .summary-right-column {
+                width: 100%;
+                max-width: unset;
+                padding: 0; /* Remove horizontal padding when stacked */
+                text-align: center; /* Center content in stacked columns */
+                align-items: center; /* Center content in vertical flex */
+            }
+            .summary-left-column {
+                border-bottom: 1px dashed #e0e0e0; /* Separator when stacked */
+                padding-bottom: 20px;
+            }
+            .preview-total-words-section {
+                text-align: center; /* Center words when stacked */
+            }
+            .banking-details {
+                margin-bottom: 0; /* No extra margin when stacked */
+            }
+            .invoice-preview .preview-totals-summary {
+                margin-bottom: 10px; /* Less space for print */
+                border: 1px solid #ccc !important;
+                padding: 4px 6px !important; /* Reduced padding for print */
+            }
+            .digital-signature-block {
+                text-align: center; /* Center signature when stacked */
+                margin-top: 10px; /* Reduced margin top for stacked view */
+            }
+
+            .preview-totals-summary .total-line {
+                justify-content: center;
+            }
+            .preview-totals-summary .total-line .label-text,
+            .preview-totals-summary .total-line .value-text {
+                text-align: center;
+            }
+            
+            #invoiceList li {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            #invoiceList li .invoice-actions {
+                width: 100%;
+                justify-content: center;
+            }
+             .invoice-preview .preview-header {
+                flex-direction: column;
+                align-items: center;
+                padding-bottom: 10px;
+                margin-bottom: 20px;
+            }
+            /* Adjustments for company name and TAX INVOICE on small screens */
+            .main-header-center .tax-invoice-title {
+                font-size: 1.5em; /* Adjusted for smaller screens */
+            }
+            .main-header-center .company-name-small-for-print {
+                font-size: 2.0em; /* Adjusted for smaller screens */
+            }
+            /* MODIFIED: Adjusted for smaller screens */
+            .main-header-center p { 
+                font-size: 0.8em; 
+            }
+            #qrcode-container {
+                position: static; /* Reset absolute positioning for mobile */
+                margin-left: 0;
+                margin-top: 10px;
+            }
+            /* Adjust customer fields for smaller screens to stack */
+            .preview-customer {
+                flex-direction: column;
+                gap: 5px;
+            }
+            /* MODIFIED: Adjusted for smaller screens */
+            .preview-customer p {
+                width: 100%;
+                min-width: unset;
+                font-size: 0.9em;
+            }
+        }
+        @media (max-width: 480px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+            header p { /* MODIFIED: Adjusted for smaller screens */
+                font-size: 0.75em; 
+            }
+            .main-buttons button {
+                font-size: 1em;
+                padding: 10px 15px;
+            }
+            .modal-content {
+                padding: 20px;
+            }
+            .modal-buttons {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .modal-buttons button {
+                width: 100%;
+            }
+        }
+
+        /* NEW: Print specific styles */
+        @media print {
+            body {
+                background: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* Hide all UI elements that are not part of the invoice itself */
+            .back-button,
+            #landingPage,
+            #createInvoicePage .invoice-form,
+            #createInvoicePage .totals,
+            #createInvoicePage #button-container,
+            #loadingIndicator,
+            #statusMessage,
+            #viewHistoryPage,
+            .modal-overlay,
+            #newInvoiceBtn
+             {
+                display: none !important;
+            }
+
+            /* Ensure the invoice preview is always displayed and takes full width */
+            #invoicePreview {
+                display: block !important;
+                position: relative !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                background-color: white !important;
+                top: 0 !important;
+                left: 0 !important;
+                transform: none !important;
+                animation: none !important;
+            }
+
+            /* Adjust container for full page width if invoice preview is inside it */
+            .container {
+                width: 100% !important;
+                max-width: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+                backdrop-filter: none !important;
+                animation: none !important;
+            }
+
+            /* Ensure all text is black for print clarity */
+            body, h1, h2, h3, p, span, table, th, td {
+                color: black !important;
+                background-color: transparent !important;
+            }
+
+            /* Ensure table borders are clearly visible */
+            table, table th, table td, .preview-items table, .preview-items table th, .preview-items table td {
+                border-color: #333 !important;
+            }
+
+            /* Specific styles for preview elements to ensure they print well */
+            .invoice-preview .preview-header,
+            .invoice-preview .preview-customer,
+            .invoice-preview .preview-items {
+                margin-bottom: 8px !important; /* Reduced for print */
+                padding: 2px !important; /* Reduced for print */
+                border: none !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+            }
+            .invoice-preview .preview-customer {
+                 border: 1px solid #ccc !important;
+                 padding: 4px !important; /* Reduced for print */
+                 display: flex !important;
+                 flex-wrap: wrap !important;
+                 justify-content: space-between !important;
+                 gap: 2px 6px !important; /* Reduced for print */
+            }
+            .invoice-preview .customer-col {
+                flex: 1 1 48% !important; /* Two columns for print */
+                min-width: unset !important;
+            }
+            /* MODIFIED: Adjusted for print */
+            .invoice-preview .preview-customer p {
+                font-size: 1em !important; /* Adjusted for print */
+            }
+            .preview-customer p strong {
+                min-width: 55px !important; /* Reduced for print */
+            }
+
+            /* Adjust the new summary block for print */
+            .invoice-summary-block {
+                display: flex !important;
+                flex-direction: row !important; /* Ensure side-by-side for print */
+                justify-content: space-between !important;
+                align-items: flex-start !important; /* Align to top */
+                margin-top: 8px !important;
+                border-top: 1px dashed #ccc !important;
+                padding-top: 6px !important;
+                width: 100% !important;
+            }
+            .summary-left-column,
+            .summary-right-column {
+                width: 48% !important;
+                padding: 0 !important;
+                min-width: unset !important;
+                border-bottom: none !important; /* Remove separator for print */
+                padding-bottom: 0 !important;
+            }
+            .summary-left-column {
+                padding-right: 5px !important; /* Small space between columns */
+            }
+            .summary-right-column {
+                padding-left: 5px !important; /* Small space between columns */
+            }
+            .preview-total-words-section {
+                text-align: left !important;
+                font-size: 0.9em !important; /* Adjusted for print */
+            }
+            .banking-details {
+                margin-bottom: 10px !important; /* Less space for print */
+            }
+            .invoice-preview .preview-totals-summary {
+                margin-bottom: 10px !important; /* Less space for print */
+                border: 1px solid #ccc !important;
+                padding: 4px 6px !important; /* Reduced padding for print */
+            }
+            /* ADDED: Margin-top for digital signature block in print */
+            .digital-signature-block {
+                margin-top: 15px !important; /* Added for print to push signature down */
+            }
+            /* MODIFIED: Reduced font size for signature in print */
+            .digital-signature-block .signature-text {
+                font-size: 2.5em !important; /* Reduced from 3em */
+                line-height: 0.8 !important;
+                margin-top: 5px !important;
+            }
+            .digital-signature-block p {
+                margin-top: 30px !important; /* Adjust space for signature on print */
+                padding-top: 3px !important;
+            }
+
+            /* Print specific styles for the header P elements */
+            .main-header-center .tax-invoice-title {
+                font-size: 1.5em !important; /* Adjusted for print, second largest */
+                margin-top: -5px !important; /* Move TAX INVOICE up in print */
+            }
+            .main-header-center .company-name-small-for-print {
+                font-size: 2.0em !important; /* Adjusted for print, largest */
+                text-align: center !important;
+            }
+            /* MODIFIED: Adjusted for print */
+            .main-header-center p {
+                margin: 0 !important;
+                padding: 0 !important;
+                font-size: 0.8em !important; /* Adjusted for header address in print */
+                line-height: 1 !important;
+            }
+            .preview-invoice-details-row {
+                justify-content: space-between !important;
+                font-size: 0.8em !important; /* Consistent */
+            }
+            /* Ensure QR code is visible during print */
+            #qrcode {
+                display: block !important;
+                margin-top: 8px !important; /* Consistent */
+                margin-bottom: 8px !important; /* Consistent */
+            }
+            #qrcode-container {
+                position: absolute !important; /* Keep absolute for print to not affect flex */
+                right: 10px !important;
+                top: 10px !important;
+                width: 80px !important; /* Smaller QR for print */
+                height: 80px !important;
+            }
+
+            /* MODIFIED: Table cell inputs for print */
+            .preview-items table td {
+                font-size: 0.9em !important; /* Ensure consistency for print */
+                padding: 6px !important; /* Consistent padding */
+            }
+        }
+    </style>
+</head>
+<body>
+    <datalist id="itemDescriptions"></datalist>
+    <datalist id="customerNames"></datalist>
+    <datalist id="customerMobiles"></datalist>
+
+    <div class="container">
+        <div id="landingPage" class="page active">
+            <header>
+                <h1>IRRIGATION NEEDS</h1>
+                <p>37-1-163(9), Addanki Bus Stand, Back Side Konijeti Petrol Bunk</p>
+                <p>Ongole, Prakasam, A.P, 523001 | Contact No.: 8688244244 | Email: info@irrigationneeds.com</p>
+            </header>
+            <div class="main-buttons">
+                <button id="goToCreateInvoice">Create New Invoice</button>
+                <button id="goToViewHistory">View Previous Invoices</button>
+            </div>
+        </div>
+
+        <div id="createInvoicePage" class="page">
+            <button id="backToHomeFromCreate" class="back-button">← Back to Home</button>
+            <header>
+                <h1>IRRIGATION NEEDS</h1>
+                <p>37-1-163(9), Addanki Bus Stand, Back Side Konijeti Petrol Bunk</p>
+                <p>Ongole, Prakasam, A.P, 523001 | Contact No.: 8688244244 | Email: info@irrigationneeds.com</p>
+            </header>
+
+            <div class="invoice-form">
+                <h2>Invoice Details</h2>
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="invoiceNumber">Invoice #:</label>
+                        <input type="text" id="invoiceNumber" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="invoiceDate">Date:</label>
+                        <input type="date" id="invoiceDate">
+                    </div>
+                </div>
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="gstin">GSTIN:</label>
+                        <input type="text" id="gstin" value="37AJZPN9217A1ZS">
+                    </div>
+                    <div class="form-group">
+                        <label for="pan">PAN:</label>
+                        <input type="text" id="pan" value="AJZPN9217A">
+                    </div>
+                </div>
+                <h3>Customer Information</h3>
+                <div class="form-group">
+                    <label for="customerName">Name:</label>
+                    <input type="text" id="customerName" list="customerNames"> </div>
+                <div class="form-group">
+                    <label for="customerAddress">Address:</label>
+                    <input type="text" id="customerAddress">
+                </div>
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="customerMobile">Mobile No.:</label>
+                        <input type="tel" id="customerMobile" list="customerMobiles"> </div>
+                    <div class="form-group">
+                        <label for="customerEmail">Email:</label>
+                        <input type="email" id="customerEmail">
+                    </div>
+                </div>
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="customerGstin">Customer GSTIN:</label>
+                        <input type="text" id="customerGstin">
+                    </div>
+                    <div class="form-group">
+                        <label for="customerPan">Customer PAN:</label>
+                        <input type="text" id="customerPan">
+                    </div>
+                </div>
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="transporterName">Trans. Name:</label>
+                        <input type="text" id="transporterName">
+                    </div>
+                    <div class="form-group">
+                        <label for="vehicleNo">Vehicle No.:</label>
+                        <input type="text" id="vehicleNo">
+                    </div>
+                </div>
+                
+                <div class="flex-form-row">
+                    <div class="form-group">
+                        <label for="termsOfPayment">Terms of Payment:</label>
+                        <input type="text" id="termsOfPayment">
+                    </div>
+                    <div class="form-group">
+                         </div>
+                </div>
+            </div>
+
+            <h3>Invoice Items</h3>
+            <table id="itemTable">
+                <thead>
+                    <tr>
+                        <th>Item Description</th> <th>HSN/SAC</th>      <th>Qty</th>
+                        <th>Unit</th>         <th>Rate</th>
+                        <th>Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+            <button id="addItemBtn">Add Item</button>
+
+            <div class="totals">
+                <p>Subtotal: ₹<span id="subtotal">0.00</span></p>
+                <p>IGST (<input type="number" id="igstTaxRateInput" value="0" min="0" step="0.01">%) : ₹<span id="igstTax">0.00</span></p>
+                <p>CGST (<input type="number" id="cgstTaxRateInput" value="2.5" min="0" step="0.01">%) : ₹<span id="cgstTax">0.00</span></p>
+                <p>SGST (<input type="number" id="sgstTaxRateInput" value="2.5" min="0" step="0.01">%) : ₹<span id="sgstTax">0.00</span></p>
+                <p>Total Tax Amount: ₹<span id="totalTaxAmount">0.00</span></p>
+                <p>Total: ₹<span id="total">0.00</span></p>
+            </div>
+
+            <div id="button-container">
+                <button id="generateInvoiceBtn">Preview</button>
+                <button id="newInvoiceBtn" style="display: none;">New Invoice</button>
+            </div>
+            <div id="loadingIndicator">Saving invoice...</div>
+            <div id="statusMessage" style="display: none;"></div>
+
+
+            <div id="invoicePreview" class="invoice-preview" style="display:none;">
+                <div class="preview-header">
+                    <div class="main-header-center">
+                        <p class="tax-invoice-title"><strong>TAX INVOICE</strong></p>
+                        <p class="company-name-small-for-print">IRRIGATION NEEDS</p>
+                        <p>37-1-163(9), Addanki Bus Stand, Back Side Konijeti Petrol Bunk</p>
+                        <p>Ongole, Prakasam, A.P, 523001 | Contact No.: 8688244244 | Email: info@irrigationneeds.com</p>
+                        <p>GSTIN: <span id="previewGstin"></span> | PAN: <span id="previewPan"></span></p>
+                    </div>
+                    <div id="qrcode-container"></div> 
+                </div>
+                <div class="left-aligned">
+                    <div class="preview-invoice-details-row">
+                        <p>Invoice #: <span id="previewInvoiceNumber"></span></p>
+                        <p>Date: <span id="previewInvoiceDate"></span></p>
+                    </div>
+                </div>
+
+                <div class="preview-customer">
+                    <div class="customer-col">
+                        <h3>Details of Receiver</h3>
+                        <p><strong>Name:</strong> <span id="previewCustomerName"></span></p>
+                        <p><strong>Address:</strong> <span id="previewCustomerAddress"></span></p>
+                        <p><strong>Mobile No.:</strong> <span id="previewCustomerMobile"></span></p>
+                        <p><strong>Email:</strong> <span id="previewCustomerEmail"></span></p>
+                        <p><strong>GSTIN:</strong> <span id="previewCustomerGstin"></span></p>
+                        <p><strong>PAN:</strong> <span id="previewCustomerPan"></span></p>
+                    </div>
+                    
+                    <div class="customer-col">
+                        <h3>Shipping Details</h3>
+                        <p><strong>Name:</strong> <span id="previewShippingName"></span></p>
+                        <p><strong>Address:</strong> <span id="previewShippingAddress"></span></p>
+                        <p><strong>GSTIN:</strong> <span id="previewShippingGstin"></span></p>
+                        <p><strong>Trans. Name:</strong> <span id="previewTransporterName"></span></p>
+                        <p><strong>Vehicle No.:</strong> <span id="previewVehicleNo"></span></p>
+                        <p><strong>Terms of Payment:</strong> <span id="previewTermsOfPayment"></span></p>
+                    </div>
+                </div>
+
+                <div class="preview-items">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #ccc; padding: 6px;">Item Description</th> 
+                                <th style="border: 1px solid #ccc; padding: 6px;">HSN/SAC</th>      
+                                <th style="border: 1px solid #ccc; padding: 6px;">Qty</th>
+                                <th style="border: 1px solid #ccc; padding: 6px;">Unit</th>         
+                                <th style="border: 1px solid #ccc; padding: 6px;">Rate</th>
+                                <th style="border: 1px solid #ccc; padding: 6px;">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewItemTableBody">
+                            </tbody>
+                    </table>
+                </div>
+
+                <div class="invoice-summary-block">
+                    <div class="summary-left-column">
+                        <div class="preview-total-words-section">
+                            <strong>Total in Words:</strong><br><span id="previewTotalWords"></span>
+                        </div>
+
+                        <div class="banking-details">
+                            <h3>Our Banking Details</h3>
+                            <p><strong>Account Name:</strong> IRRIGATION NEEDS</p>
+                            <p><strong>Account No:</strong> 40046319708</p>
+                            <p><strong>Bank:</strong> SBI, ONGOLE</p>
+                            <p><strong>IFSC Code:</strong> SBIN0008999</p>
+                        </div>
+                    </div>
+
+                    <div class="summary-right-column">
+                        <div class="invoice-preview-totals-summary">
+                            <div class="total-line">
+                                <span class="label-text">Subtotal:</span> <span class="value-text">₹<span id="previewSubtotal">0.00</span></span>
+                            </div>
+                            <div class="total-line">
+                                <span class="label-text">IGST (<span id="previewIgstTaxRate">0</span>%):</span> <span class="value-text">₹<span id="previewIgstTax">0.00</span></span>
+                            </div>
+                            <div class="total-line">
+                                <span class="label-text">CGST (<span id="previewCgstTaxRate">0</span>%):</span> <span class="value-text">₹<span id="previewCgstTax">0.00</span></span>
+                            </div>
+                            <div class="total-line">
+                                <span class="label-text">SGST (<span id="previewSgstTaxRate">0</span>%):</span> <span class="value-text">₹<span id="previewSgstTax">0.00</span></span>
+                            </div>
+                            <div class="total-line">
+                                <span class="label-text">Total Tax Amount:</span> <span class="value-text">₹<span id="previewTotalTaxAmount">0.00</span></span>
+                            </div>
+                            <div class="total-line">
+                                <span class="label-text"><strong>Total:</strong></span> <span class="value-text"><strong>₹<span id="previewTotal">0.00</span></strong></span>
+                            </div>
+                        </div>
+                        <div class="digital-signature-block">
+                            <span class="signature-text">N. Srinivasulu</span>
+                            <p>(Authorised Signatory)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 20px;">
+                    <button id="downloadSaveBtn">Download PDF & Save</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="viewHistoryPage" class="page">
+            <button id="backToHomeFromHistory" class="back-button">← Back to Home</button>
+            <header>
+                <h1>IRRIGATION NEEDS</h1>
+                <p>37-1-163(9), Addanki Bus Stand, Back Side Konijeti Petrol Bunk</p>
+                <p>Ongole, Prakasam, A.P, 523001 | Contact No.: 8688244244 | Email: info@irrigationneeds.com</p>
+            </header>
+            <div id="invoiceHistoryListSection">
+                <h2>Invoice History</h2>
+                <input type="text" id="invoiceSearchInput" placeholder="Search by customer name or mobile number..." aria-label="Search invoices">
+                <ul id="invoiceList">
+                    </ul>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmationModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Are you sure you want to delete this invoice?</h3>
+            <div class="modal-buttons">
+                <button id="confirmYes" class="confirm-yes">Yes</button>
+                <button id="confirmNo" class="confirm-no">No</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script> <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+
+        // Global Firebase variables
+        let app;
+        let db;
+        let auth;
+        let userId;
+        let qrcodeInstance; 
+        let currentInvoiceId = null; // Tracks the ID of the currently loaded/newly saved invoice
+        let allInvoices = []; // NEW: Array to store all fetched invoices for client-side filtering
+
+        // Using the provided Firebase config directly
+        const appId = "irrigation-needs"; 
+        const firebaseConfig = {
+            apiKey: "AIzaSyCjvEQLusJwF4QZmFxkck1Owdbd58s5tCw",
+            authDomain: "irrigation-needs.firebaseapp.com",
+            projectId: "irrigation-needs",
+            messagingSenderId: "285919623424",
+            appId: "1:285919623424:web:6b05db72b5fa8836895be5",
+            measurementId: "G-FR1CYNNRP6"
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize Firebase
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            // Authenticate user
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token !== null) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                    console.log("Firebase initialized and signed in with custom token.");
+                } else {
+                    await signInAnonymously(auth);
+                    console.log("Firebase initialized and signed in anonymously (no custom token provided).");
+                }
+            } catch (error) {
+                console.error("Authentication error, attempting anonymous sign-in:", error);
+                await signInAnonymously(auth); 
+                console.log("Signed in anonymously after custom token failure.");
+            }
+
+            // Listen for auth state changes to set userId and load invoices
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    userId = user.uid;
+                    console.log("Firebase initialized and user authenticated with UID:", userId); 
+                    handleInitialLoad(); 
+                    loadCustomers(); // NEW: Load customers after auth
+                } else {
+                    console.log("No user signed in. Falling back to anonymous ID."); 
+                    userId = crypto.randomUUID();
+                    console.warn("Using anonymous/temporary userId (random UUID):", userId); 
+                    handleInitialLoad(); 
+                    loadCustomers(); // NEW: Load customers even if anonymous (will be empty)
+                }
+            });
+
+            // Page elements
+            const landingPage = document.getElementById('landingPage');
+            const createInvoicePage = document.getElementById('createInvoicePage');
+            const viewHistoryPage = document.getElementById('viewHistoryPage');
+
+            // Navigation buttons
+            const goToCreateInvoiceBtn = document.getElementById('goToCreateInvoice');
+            const goToViewHistoryBtn = document.getElementById('goToViewHistory');
+            const backToHomeFromCreateBtn = document.getElementById('backToHomeFromCreate');
+            const backToHomeFromHistoryBtn = document.getElementById('backToHomeFromHistory');
+
+            // Invoice form elements
+            const invoiceNumberInput = document.getElementById('invoiceNumber');
+            const invoiceDateInput = document.getElementById('invoiceDate');
+            const gstinInput = document.getElementById('gstin');
+            const panInput = document.getElementById('pan');
+            const cgstTaxRateInput = document.getElementById('cgstTaxRateInput');
+            const sgstTaxRateInput = document.getElementById('sgstTaxRateInput');
+            const igstTaxRateInput = document.getElementById('igstTaxRateInput'); // IGST Added
+            const itemTableBody = document.querySelector('#itemTable tbody');
+            const addItemBtn = document.getElementById('addItemBtn');
+            const generateInvoiceBtn = document.getElementById('generateInvoiceBtn');
+            const downloadSaveBtn = document.getElementById('downloadSaveBtn');
+            const newInvoiceBtn = document.getElementById('newInvoiceBtn');
+            const subtotalSpan = document.getElementById('subtotal');
+            const igstTaxSpan = document.getElementById('igstTax'); // IGST Added
+            const cgstTaxSpan = document.getElementById('cgstTax');
+            const sgstTaxSpan = document.getElementById('sgstTax');
+            const totalTaxAmountSpan = document.getElementById('totalTaxAmount');
+            const totalSpan = document.getElementById('total');
+            const invoicePreviewDiv = document.getElementById('invoicePreview');
+            const previewItemTableBody = document.getElementById('previewItemTableBody');
+            const invoiceList = document.getElementById('invoiceList');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const statusMessageDiv = document.getElementById('statusMessage');
+            const qrcodeContainerDiv = document.getElementById('qrcode-container'); 
+            const invoiceSearchInput = document.getElementById('invoiceSearchInput'); // NEW: Search input
+
+            // Input elements for additional fields
+            const transporterNameInput = document.getElementById('transporterName');
+            const vehicleNoInput = document.getElementById('vehicleNo');
+            const termsOfPaymentInput = document.getElementById('termsOfPayment');
+            // REMOVED E-WAY BILL INPUT REFERENCES
+
+            // Customer input fields
+            const customerNameInput = document.getElementById('customerName');
+            const customerAddressInput = document.getElementById('customerAddress');
+            const customerMobileInput = document.getElementById('customerMobile');
+            const customerEmailInput = document.getElementById('customerEmail');
+            const customerGstinInput = document.getElementById('customerGstin');
+            const customerPanInput = document.getElementById('customerPan');
+
+            // Modal elements
+            const confirmationModal = document.getElementById('confirmationModal');
+            const confirmYesBtn = document.getElementById('confirmYes');
+            const confirmNoBtn = document.getElementById('confirmNo');
+            let confirmPromiseResolve;
+
+            // Function to show/hide pages
+            const showPage = (pageToShow) => {
+                const pages = document.querySelectorAll('.page');
+                pages.forEach(page => page.classList.remove('active'));
+                pageToShow.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' }); 
+            };
+
+            // Navigation button event listeners
+            goToCreateInvoiceBtn.addEventListener('click', () => {
+                showPage(createInvoicePage);
+                newInvoice(); 
+            });
+            goToViewHistoryBtn.addEventListener('click', () => {
+                showPage(viewHistoryPage);
+                loadInvoices(); 
+            });
+            backToHomeFromCreateBtn.addEventListener('click', () => {
+                showPage(landingPage);
+            });
+            backToHomeFromHistoryBtn.addEventListener('click', () => {
+                showPage(landingPage);
+            });
+
+            // Function to show custom confirmation modal
+            const showConfirmation = (message) => {
+                return new Promise(resolve => {
+                    confirmationModal.querySelector('h3').textContent = message;
+                    confirmationModal.classList.add('visible'); 
+                    confirmPromiseResolve = resolve;
+                });
+            };
+
+            // Event listeners for modal buttons
+            confirmYesBtn.addEventListener('click', () => {
+                confirmationModal.classList.remove('visible'); 
+                if (confirmPromiseResolve) confirmPromiseResolve(true);
+            });
+            confirmNoBtn.addEventListener('click', () => {
+                confirmationModal.classList.remove('visible'); 
+                if (confirmPromiseResolve) confirmPromiseResolve(false);
+            });
+
+            let invoiceItems = [];
+            let savedItemsData = {}; 
+            // NEW: Cache for customer data
+            let customerCache = {};
+            
+            // Safely parse and validate savedItemsData from localStorage
+            try {
+                const storedData = localStorage.getItem('savedItemsData');
+                if (storedData) {
+                    const parsedData = JSON.parse(storedData);
+                    for (const key in parsedData) {
+                        if (parsedData.hasOwnProperty(key)) {
+                            let hsn = '';
+                            let rate = 0;
+                            let unit = ''; 
+                            if (typeof parsedData[key] === 'object' && parsedData[key] !== null) {
+                                hsn = String(parsedData[key].hsnSac || '');
+                                if (hsn === 'undefined') hsn = '';
+                                rate = parseFloat(parsedData[key].rate) || 0;
+                                unit = String(parsedData[key].unit || ''); 
+                                if (unit === 'undefined') unit = '';
+                            } else {
+                                hsn = String(parsedData[key] || '');
+                                if (hsn === 'undefined') hsn = '';
+                                rate = 0;
+                                unit = ''; 
+                            }
+                            savedItemsData[key] = { hsnSac: hsn, rate: rate, unit: unit }; 
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Error parsing savedItemsData from localStorage, resetting:", e);
+                savedItemsData = {};
+            }
+
+            const currentYear = new Date().getFullYear().toString();
+            
+            const today = new Date();
+            const formatIndianDate = (date) => {
+                const day = String(date.getDate()).padStart(2, '0');
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const year = date.getFullYear();
+                return `${day}-${month}-${year}`;
+            };
+            invoiceDateInput.value = today.toISOString().split('T')[0];
+
+            const updateTotals = () => {
+                const subtotal = invoiceItems.reduce((sum, item) => sum + item.total, 0);
+                
+                // IGST ADDED HERE
+                const igstRate = parseFloat(igstTaxRateInput.value) || 0;
+                const cgstRate = parseFloat(cgstTaxRateInput.value) || 0;
+                const sgstRate = parseFloat(sgstTaxRateInput.value) || 0;
+                
+                const igst = subtotal * (igstRate / 100);
+                const cgst = subtotal * (cgstRate / 100);
+                const sgst = subtotal * (sgstRate / 100);
+                
+                // Total Tax is the sum of all three (user should ensure only one category is non-zero)
+                const totalTax = igst + cgst + sgst;
+                const total = subtotal + totalTax;
+
+                subtotalSpan.textContent = subtotal.toFixed(2);
+                igstTaxSpan.textContent = igst.toFixed(2); // IGST Added
+                cgstTaxSpan.textContent = cgst.toFixed(2);
+                sgstTaxSpan.textContent = sgst.toFixed(2);
+                totalTaxAmountSpan.textContent = totalTax.toFixed(2);
+                totalSpan.textContent = total.toFixed(2);
+            };
+
+            cgstTaxRateInput.addEventListener('input', updateTotals);
+            sgstTaxRateInput.addEventListener('input', updateTotals);
+            igstTaxRateInput.addEventListener('input', updateTotals); // IGST Added
+
+            const updateDatalist = () => {
+                const datalist = document.getElementById('itemDescriptions');
+                if (!datalist) return;
+                datalist.innerHTML = '';
+                for (const desc in savedItemsData) {
+                    const option = document.createElement('option');
+                    option.value = desc;
+                    datalist.appendChild(option);
+                }
+            };
+            updateDatalist();
+
+            const syncAllItemsToLocalStorage = () => {
+                let updated = false;
+                invoiceItems.forEach(item => {
+                    const desc = item.description.trim();
+                    const hsn = item.hsnSac.trim();
+                    const rate = parseFloat(item.unitPrice) || 0;
+                    const unit = item.unit.trim(); 
+
+                    if (desc && (savedItemsData[desc] === undefined ||
+                        savedItemsData[desc].hsnSac !== hsn ||
+                        savedItemsData[desc].rate !== rate ||
+                        savedItemsData[desc].unit !== unit)) { 
+                        
+                        savedItemsData[desc] = { hsnSac: hsn, rate: rate, unit: unit }; 
+                        updated = true;
+                    }
+                });
+
+                if (updated) {
+                    localStorage.setItem('savedItemsData', JSON.stringify(savedItemsData));
+                    updateDatalist();
+                }
+            };
+
+            const addItemRow = (itemData = {}) => {
+                const item = {
+                    hsnSac: itemData.hsnSac || '',
+                    description: itemData.description || '',
+                    quantity: itemData.quantity || 0,
+                    unit: itemData.unit || '', 
+                    unitPrice: itemData.unitPrice || 0,
+                    total: itemData.total || 0
+                };
+
+                invoiceItems.push(item);
+
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td><input type="text" class="item-description" list="itemDescriptions" value="${item.description}"></td> 
+                    <td><input type="text" class="item-hsn-sac" value="${item.hsnSac}"></td> 
+                    <td><input type="number" class="item-quantity" value="${item.quantity}" min="0"></td>
+                    <td><input type="text" class="item-unit" value="${item.unit}"></td> 
+                    <td><input type="number" class="item-price" value="${item.unitPrice}" min="0" step="0.01"></td>
+                    <td>₹<span class="item-total">${item.total.toFixed(2)}</span></td>
+                    <td><button class="remove-item-btn">Remove</button></td>
+                `;
+                itemTableBody.appendChild(newRow);
+
+                const hsnSacInput = newRow.querySelector('.item-hsn-sac');
+                const descriptionInput = newRow.querySelector('.item-description');
+                const quantityInput = newRow.querySelector('.item-quantity');
+                const unitInput = newRow.querySelector('.item-unit'); 
+                const priceInput = newRow.querySelector('.item-price');
+                const totalSpan = newRow.querySelector('.item-total');
+
+                const updateItemTotal = () => {
+                    item.quantity = parseFloat(quantityInput.value) || 0;
+                    item.unitPrice = parseFloat(priceInput.value) || 0;
+                    item.total = item.quantity * item.unitPrice;
+                    totalSpan.textContent = item.total.toFixed(2);
+                    updateTotals();
+                };
+
+                quantityInput.addEventListener('input', updateItemTotal);
+                priceInput.addEventListener('input', updateItemTotal);
+                unitInput.addEventListener('input', (e) => { 
+                    item.unit = e.target.value.trim();
+                    syncAllItemsToLocalStorage();
+                });
+                // NEW: Add blur listener for unitInput to trigger sync
+                unitInput.addEventListener('blur', () => {
+                    item.unit = unitInput.value.trim();
+                    syncAllItemsToLocalStorage();
+                });
+
+
+                descriptionInput.addEventListener('input', (e) => {
+                    item.description = e.target.value; 
+                    if (savedItemsData[item.description]) {
+                        let hsnToFill = String(savedItemsData[item.description].hsnSac || '');
+                        if (hsnToFill === 'undefined') hsnToFill = '';
+                        let rateToFill = String(savedItemsData[item.description].rate || 0);
+                        if (rateToFill === 'undefined') rateToFill = '0';
+                        let unitToFill = String(savedItemsData[item.description].unit || ''); 
+                        if (unitToFill === 'undefined') unitToFill = '';
+
+                        hsnSacInput.value = hsnToFill; 
+                        priceInput.value = rateToFill; 
+                        unitInput.value = unitToFill; 
+
+                        item.hsnSac = hsnToFill;
+                        item.unitPrice = parseFloat(rateToFill) || 0;
+                        item.unit = unitToFill; 
+                        updateItemTotal();
+                    }
+                });
+
+                hsnSacInput.addEventListener('input', (e) => {
+                    item.hsnSac = e.target.value.trim(); 
+                });
+
+                priceInput.addEventListener('blur', (e) => {
+                    item.unitPrice = parseFloat(e.target.value) || 0;
+                    updateItemTotal();
+                    syncAllItemsToLocalStorage();
+                });
+
+                descriptionInput.addEventListener('blur', () => {
+                    item.description = descriptionInput.value.trim();
+                    syncAllItemsToLocalStorage();
+                });
+                
+                hsnSacInput.addEventListener('blur', (e) => {
+                    item.hsnSac = e.target.value.trim();
+                    syncAllItemsToLocalStorage();
+                });
+
+
+                const removeItemBtn = newRow.querySelector('.remove-item-btn');
+                removeItemBtn.addEventListener('click', () => {
+                    const index = invoiceItems.indexOf(item);
+                    if (index > -1) {
+                        invoiceItems.splice(index, 1);
+                    }
+                    itemTableBody.removeChild(newRow);
+                    updateTotals();
+                    syncAllItemsToLocalStorage();
+                });
+
+                updateDatalist();
+            };
+
+            const generateInvoice = (invoiceDataToPreview) => {
+                console.log("generateInvoice called with invoiceData:", invoiceDataToPreview);
+
+                document.getElementById('previewGstin').textContent = invoiceDataToPreview.gstin;
+                document.getElementById('previewPan').textContent = invoiceDataToPreview.pan;
+                document.getElementById('previewInvoiceNumber').textContent = invoiceDataToPreview.invoiceNumber;
+                
+                const selectedDate = new Date(invoiceDataToPreview.invoiceDate); 
+                document.getElementById('previewInvoiceDate').textContent = formatIndianDate(selectedDate);
+                
+                // --- CUSTOMER DETAILS (Left Column) ---
+                document.getElementById('previewCustomerName').textContent = invoiceDataToPreview.customerName;
+                document.getElementById('previewCustomerAddress').textContent = invoiceDataToPreview.customerAddress;
+                document.getElementById('previewCustomerMobile').textContent = invoiceDataToPreview.customerMobile;
+                document.getElementById('previewCustomerEmail').textContent = invoiceDataToPreview.customerEmail;
+                document.getElementById('previewCustomerGstin').textContent = invoiceDataToPreview.customerGstin;
+                document.getElementById('previewCustomerPan').textContent = invoiceDataToPreview.customerPan;
+
+                // --- SHIPPING DETAILS (Right Column) - MODIFIED as requested ---
+                // 1. Name (from Receiver Name)
+                document.getElementById('previewShippingName').textContent = invoiceDataToPreview.customerName;
+                // 2. Address (from Receiver Address)
+                document.getElementById('previewShippingAddress').textContent = invoiceDataToPreview.customerAddress;
+                // 3. GSTIN (from Receiver GSTIN)
+                document.getElementById('previewShippingGstin').textContent = invoiceDataToPreview.customerGstin;
+                // 4. Transporter Name (from Input)
+                document.getElementById('previewTransporterName').textContent = invoiceDataToPreview.transporterName || '';
+                // 5. Vehicle No (from Input)
+                document.getElementById('previewVehicleNo').textContent = invoiceDataToPreview.vehicleNo || '';
+                // 6. Terms of Payment (from Input)
+                document.getElementById('previewTermsOfPayment').textContent = invoiceDataToPreview.termsOfPayment || '';
+
+
+                document.getElementById('previewSubtotal').textContent = invoiceDataToPreview.totals.subtotal.toFixed(2);
+                
+                // IGST PREVIEW UPDATED HERE
+                document.getElementById('previewIgstTax').textContent = invoiceDataToPreview.totals.igst.toFixed(2);
+                document.getElementById('previewIgstTaxRate').textContent = invoiceDataToPreview.igstRate.toFixed(2);
+                
+                document.getElementById('previewCgstTax').textContent = invoiceDataToPreview.totals.cgst.toFixed(2);
+                document.getElementById('previewSgstTax').textContent = invoiceDataToPreview.totals.sgst.toFixed(2);
+                document.getElementById('previewTotalTaxAmount').textContent = invoiceDataToPreview.totals.totalTaxAmount.toFixed(2);
+                document.getElementById('previewTotal').textContent = invoiceDataToPreview.totals.total.toFixed(2);
+                document.getElementById('previewCgstTaxRate').textContent = invoiceDataToPreview.cgstRate.toFixed(2);
+                document.getElementById('previewSgstTaxRate').textContent = invoiceDataToPreview.sgstRate.toFixed(2);
+                document.getElementById('previewTotalWords').textContent = convertNumberToWords(invoiceDataToPreview.totals.total);
+
+                // Clear and repopulate preview item table
+                previewItemTableBody.innerHTML = '';
+                invoiceDataToPreview.items.forEach(item => {
+                    const previewRow = document.createElement('tr');
+                    // MODIFIED: Applied font size for table cells in preview
+                    previewRow.innerHTML = `
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">${item.description}</td> 
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">${item.hsnSac}</td>      
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">${item.quantity}</td>
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">${item.unit}</td>         
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">₹${item.unitPrice.toFixed(2)}</td>
+                        <td style="border: 1px solid #ccc; padding: 6px; font-size: 0.9em;">₹${item.total.toFixed(2)}</td>
+                    `;
+                    previewItemTableBody.appendChild(previewRow);
+                });
+
+                // Display the invoice preview first
+                invoicePreviewDiv.style.display = 'block';
+                generateInvoiceBtn.style.display = 'none';
+                downloadSaveBtn.style.display = 'inline-block';
+                newInvoiceBtn.style.display = 'none';
+
+                // Generate QR Code with a slight delay to ensure DOM is ready and invoice number is final
+                setTimeout(() => {
+                    // Only generate if a real invoice number exists (not a TEMP- ID)
+                    if (qrcodeContainerDiv && invoiceDataToPreview.invoiceNumber && 
+                        !invoiceDataToPreview.invoiceNumber.startsWith("TEMP-")) {
+                        
+                        qrcodeContainerDiv.innerHTML = ''; 
+                        const qrContent = `${window.location.origin}${window.location.pathname}?viewInvoice=${invoiceDataToPreview.invoiceNumber}`;
+                        console.log("generateInvoice: QR Code Content (for QRCode.js):", qrContent); 
+                        qrcodeInstance = new QRCode(qrcodeContainerDiv, {
+                            text: qrContent,
+                            width: 100, 
+                            height: 100, 
+                            colorDark: "#000000",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.H
+                        });
+                    } else if (qrcodeContainerDiv) {
+                        qrcodeContainerDiv.innerHTML = ''; // Clear QR code for placeholder state or TEMP- ID
+                        console.log("generateInvoice: QR Code cleared because invoiceNumber is a temporary, predicted or null/empty.");
+                    }
+                }, 300); // Increased delay to ensure DOM is updated.
+            };
+
+            const downloadPDF = async () => {
+                console.log("Starting downloadPDF...");
+                const invoiceNumber = document.getElementById('previewInvoiceNumber').textContent || 'Invoice';
+                const customerName = document.getElementById('previewCustomerName').textContent || 'Customer';
+                const sanitizedCustomerName = customerName.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '-');
+                const filename = `${invoiceNumber}_${sanitizedCustomerName}.pdf`;
+                const elementToCapture = invoicePreviewDiv;
+
+                downloadSaveBtn.style.display = 'none'; 
+
+                try {
+                    const canvas = await html2canvas(elementToCapture, {
+                        scale: 2, 
+                        logging: true,
+                        useCORS: true
+                    });
+                    console.log("downloadPDF: html2canvas generated canvas.");
+
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4'); 
+                    const imgData = canvas.toDataURL('image/png');
+
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+
+                    const imgProportion = canvas.width / canvas.height;
+                    let imgPdfWidth = pdfWidth; 
+                    let imgPdfHeight = imgPdfWidth / imgProportion;
+
+                    if (imgPdfHeight > pdfHeight) {
+                        imgPdfHeight = pdfHeight;
+                        imgPdfWidth = imgPdfHeight * imgProportion;
+                    }
+
+                    let heightLeft = canvas.height; 
+                    let position = 0; 
+                    
+                    const imgRatio = canvas.width / imgPdfWidth; 
+                    const pageHeightPx = pdfHeight * imgRatio; 
+
+                    let currentY = 0; 
+                    pdf.addImage(imgData, 'PNG', 0, currentY, pdfWidth, imgPdfHeight);
+                    heightLeft -= pageHeightPx;
+
+                    while (heightLeft >= 0) {
+                        currentY = - (canvas.height - heightLeft) / imgRatio; 
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, currentY, pdfWidth, imgPdfHeight);
+                        heightLeft -= pageHeightPx;
+                    }
+                    
+                    const pdfBlob = pdf.output('blob');
+                    console.log("downloadPDF: PDF blob generated:", pdfBlob);
+                    
+                    pdf.save(filename); 
+                    console.log(`downloadPDF: PDF '${filename}' downloaded locally.`);
+
+                    return true; 
+                } catch (error) {
+                    console.error("downloadPDF: Error generating PDF:", error);
+                    showStatusMessage(`Error generating PDF: ${error.message}`, "error");
+                    return false;
+                } finally {
+                    downloadSaveBtn.style.display = 'inline-block'; 
+                    console.log("downloadPDF finished.");
+                }
+            };
+
+            const convertNumberToWords = (num) => {
+                const a = ['', 'one ', 'two ', 'three ', 'four ', 'five ', 'six ', 'seven ', 'eight ', 'nine ', 'ten ', 'eleven ', 'twelve ', 'thirteen ', 'fourteen ', 'fifteen ', 'sixteen ', 'seventeen ', 'eighteen ', 'nineteen '];
+                const b = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+                const c = ['', 'hundred ', 'thousand ', 'lakh ', 'crore '];
+            
+                const n = num.toString().split('.')[0];
+                const paise = num.toString().split('.')[1] ? num.toString().split('.')[1].padEnd(2, '0') : '00';
+            
+                if (n === '0') return 'Zero Rupees Only';
+            
+                let words = '';
+                let temp = parseInt(n, 10);
+            
+                const numToWordsChunk = (value) => {
+                    let chunkWords = '';
+                    if (value < 20) {
+                        chunkWords += a[value];
+                    } else {
+                        chunkWords += b[Math.floor(value / 10)] + ' ' + a[value % 10];
+                    }
+                    return chunkWords;
+                };
+
+                const crores = Math.floor(temp / 10000000);
+                temp %= 10000000;
+                if (crores > 0) {
+                    words += numToWordsChunk(crores) + c[4];
+                }
+        
+                const lakhs = Math.floor(temp / 100000);
+                temp %= 100000;
+                if (lakhs > 0) {
+                    words += numToWordsChunk(lakhs) + c[3];
+                }
+        
+                const thousands = Math.floor(temp / 1000);
+                temp %= 1000;
+                if (thousands > 0) {
+                    words += numToWordsChunk(thousands) + c[2];
+                }
+        
+                const hundreds = Math.floor(temp / 100);
+                temp %= 100;
+                if (hundreds > 0) {
+                    words += a[hundreds] + c[1];
+                }
+        
+                if (temp > 0) {
+                    if (words !== '' && hundreds > 0) words += 'and '; // Only add "and" if there are hundreds
+                    words += numToWordsChunk(temp);
+                }
+            
+                let result = '';
+                result += words.trim() + ' Rupees';
+            
+                if (paise !== '00') {
+                    const decimalWords = numToWordsChunk(parseInt(paise, 10));
+                    if (decimalWords.trim() !== '') {
+                        result += ' and ' + decimalWords.trim() + ' Paise';
+                    }
+                }
+            
+                result += ' Only';
+                return result.charAt(0).toUpperCase() + result.slice(1);
+            };
+
+            const newInvoice = async () => {
+                console.log("newInvoice called. Resetting form and assigning predicted invoice number.");
+                invoiceDateInput.value = today.toISOString().split('T')[0];
+                customerNameInput.value = '';
+                customerAddressInput.value = '';
+                customerMobileInput.value = '';
+                customerEmailInput.value = '';
+                customerGstinInput.value = '';
+                customerPanInput.value = '';
+                transporterNameInput.value = '';
+                vehicleNoInput.value = '';
+                termsOfPaymentInput.value = '';
+                
+                // Reset Tax Rates to default (6% CGST, 6% SGST, 0% IGST)
+                cgstTaxRateInput.value = 2.5;
+                sgstTaxRateInput.value = 2.5;
+                igstTaxRateInput.value = 0; // IGST Added
+                
+                itemTableBody.innerHTML = '';
+                invoiceItems = [];
+                addItemRow();
+                updateTotals();
+
+                document.querySelector('.invoice-form').style.display = 'block';
+                document.querySelector('#itemTable').style.display = 'table';
+                document.getElementById('addItemBtn').style.display = 'inline-block';
+                document.querySelector('.totals').style.display = 'block';
+                document.getElementById('button-container').style.display = 'block';
+                document.getElementById('backToHomeFromCreate').style.display = 'inline-block'; 
+
+                invoicePreviewDiv.style.display = 'none'; 
+                generateInvoiceBtn.style.display = 'inline-block'; 
+                downloadSaveBtn.style.display = 'none'; 
+                newInvoiceBtn.style.display = 'none'; 
+
+                statusMessageDiv.style.display = 'none';
+                if (qrcodeInstance) {
+                    qrcodeInstance.clear();
+                    qrcodeContainerDiv.innerHTML = ''; 
+                }
+
+                // Fetch the current counter value to predict the next invoice number
+                let predictedSequentialNumber = 1; // Default if no counter exists
+                try {
+                    const counterDocRef = doc(db, `artifacts/${appId}/public/data/counters`, 'invoiceNumber');
+                    const counterDoc = await getDoc(counterDocRef);
+                    if (counterDoc.exists()) {
+                        predictedSequentialNumber = (counterDoc.data().currentValue || 0) + 1;
+                        console.log("newInvoice: Fetched current counter value:", counterDoc.data().currentValue, "Predicted next:", predictedSequentialNumber);
+                    } else {
+                        console.log("newInvoice: Counter document not found. Starting prediction from 1.");
+                    }
+                } catch (error) {
+                    console.error("newInvoice: Error fetching counter for prediction:", error);
+                    showStatusMessage(`Error fetching invoice number for prediction: ${error.message}`, "error");
+                    // Fallback to a timestamp-based temp ID if prediction fails
+                    predictedSequentialNumber = `ERROR-${Date.now()}`;
+                }
+
+                const predictedInvoiceNum = currentYear + String(predictedSequentialNumber).padStart(4, '0');
+                invoiceNumberInput.value = predictedInvoiceNum; 
+                currentInvoiceId = null; // Still treat as a new invoice for Firestore generation
+                console.log("newInvoice: Predicted invoice number assigned:", predictedInvoiceNum);
+            };
+
+            const showStatusMessage = (message, type) => {
+                statusMessageDiv.textContent = message;
+                statusMessageDiv.className = '';
+                statusMessageDiv.classList.add(type === 'success' ? 'status-success' : 'status-error');
+                statusMessageDiv.style.display = 'block';
+                setTimeout(() => {
+                    statusMessageDiv.style.display = 'none';
+                }, 5000);
+            };
+
+            // Function to load all customers from Firestore into cache and datalists
+            const loadCustomers = async () => {
+                if (!userId) {
+                    console.warn("loadCustomers: userId is not set. Skipping customer load.");
+                    return;
+                }
+                console.log("loadCustomers: Loading customers into cache and datalists...");
+                customerCache = {}; // Clear existing cache
+                
+                try {
+                    const customersCol = collection(db, `artifacts/${appId}/public/data/customers`);
+                    const querySnapshot = await getDocs(customersCol);
+                    console.log(`loadCustomers: Found ${querySnapshot.size} customer documents from Firestore.`);
+
+                    querySnapshot.forEach(doc => {
+                        const customer = doc.data();
+                        console.log("loadCustomers: Processing fetched customer:", customer.name, customer.mobile);
+                        if (customer.name && customer.name.trim() !== '') {
+                            customerCache[customer.name.trim().toLowerCase()] = customer; // Store by name (lowercase for case-insensitive lookup)
+                        }
+                        if (customer.mobile && customer.mobile.trim() !== '') {
+                            customerCache[customer.mobile.trim()] = customer; // Also store by mobile
+                        }
+                    });
+                    console.log(`loadCustomers: Populated customerCache with ${Object.keys(customerCache).length} unique entries.`);
+                    updateCustomerDatalists(); // Call after cache is fully loaded
+                } catch (e) {
+                    console.error("loadCustomers: Error loading customers from Firestore:", e);
+                    showStatusMessage(`Error loading customer data: ${e.message}`, "error");
+                }
+            };
+
+            // Function to save/update customer details to Firestore
+            const saveCustomerDetails = async (customerData) => {
+                if (!userId) {
+                    console.warn("saveCustomerDetails: userId is not set. Cannot save customer.");
+                    return;
+                }
+                // Determine a unique ID for the customer. Prefer mobile if available, otherwise name.
+                // Ensure the ID is clean and consistent.
+                let customerId;
+                if (customerData.mobile && customerData.mobile.trim() !== '') {
+                    customerId = customerData.mobile.trim(); // Mobile as primary ID if present
+                } else if (customerData.name && customerData.name.trim() !== '') {
+                    customerId = customerData.name.trim().toLowerCase().replace(/\s+/g, '-'); // Fallback to sanitized name
+                } else {
+                    console.warn("saveCustomerDetails: Cannot save customer. Neither name nor mobile is provided.");
+                    return;
+                }
+
+                console.log("saveCustomerDetails: Attempting to save customer with ID:", customerId, "Data:", customerData);
+
+                try {
+                    const docRef = doc(db, `artifacts/${appId}/public/data/customers`, customerId);
+                    await setDoc(docRef, customerData, { merge: true }); // Merge to update existing or create new
+                    console.log("saveCustomerDetails: Customer data saved/updated successfully in Firestore for ID:", customerId);
+                    
+                    // Update local cache and datalists immediately after saving
+                    // Ensure cache keys are consistent with the document IDs
+                    if (customerData.name && customerData.name.trim() !== '') {
+                        customerCache[customerData.name.trim().toLowerCase()] = customerData;
+                    }
+                    if (customerData.mobile && customerData.mobile.trim() !== '') {
+                        customerCache[customerData.mobile.trim()] = customerData;
+                    }
+                    console.log("saveCustomerDetails: Updated local customerCache.");
+                    updateCustomerDatalists(); // Re-populate datalists
+                    console.log("saveCustomerDetails: Updated customer datalists.");
+                } catch (e) {
+                    console.error("saveCustomerDetails: Error saving customer details to Firestore for ID:", customerId, e);
+                    showStatusMessage(`Error saving customer details: ${e.message}`, "error");
+                }
+            };
+
+            // Helper to update customer datalists
+            const updateCustomerDatalists = () => {
+                console.log("updateCustomerDatalists: Populating datalists from cache...");
+                const customerNamesDatalist = document.getElementById('customerNames');
+                const customerMobilesDatalist = document.getElementById('customerMobiles');
+                customerNamesDatalist.innerHTML = '';
+                customerMobilesDatalist.innerHTML = '';
+
+                const uniqueNames = new Set();
+                const uniqueMobiles = new Set();
+
+                // Iterate through the cache to populate datalists
+                for (const key in customerCache) {
+                    const customer = customerCache[key];
+                    if (customer.name && customer.name.trim() !== '' && !uniqueNames.has(customer.name.trim().toLowerCase())) {
+                        const nameOption = document.createElement('option');
+                        nameOption.value = customer.name;
+                        customerNamesDatalist.appendChild(nameOption);
+                        uniqueNames.add(customer.name.trim().toLowerCase());
+                    }
+                    if (customer.mobile && customer.mobile.trim() !== '' && !uniqueMobiles.has(customer.mobile.trim())) {
+                        const mobileOption = document.createElement('option');
+                        mobileOption.value = customer.mobile;
+                        customerMobilesDatalist.appendChild(mobileOption);
+                        uniqueMobiles.add(customer.mobile.trim());
+                    }
+                }
+                console.log(`updateCustomerDatalists: Added ${uniqueNames.size} names and ${uniqueMobiles.size} mobiles to datalists.`);
+            };
+
+            // Function to fill customer form fields
+            const fillCustomerFields = (customer) => {
+                console.log("fillCustomerFields: Auto-filling form with customer data:", customer);
+                customerNameInput.value = customer.name || '';
+                customerAddressInput.value = customer.address || '';
+                customerMobileInput.value = customer.mobile || '';
+                customerEmailInput.value = customer.email || '';
+                customerGstinInput.value = customer.gstin || '';
+                customerPanInput.value = customer.pan || '';
+            };
+
+            // Event listener for customer name input for auto-fill on 'change'
+            customerNameInput.addEventListener('change', (e) => {
+                const name = e.target.value.trim().toLowerCase();
+                console.log("customerNameInput 'change' event. Value:", name);
+                if (customerCache[name]) {
+                    fillCustomerFields(customerCache[name]);
+                }
+                // REMOVED ELSE BLOCK: Do not clear other fields if no direct match by name.
+            });
+
+            // Event listener for customer mobile input for auto-fill on 'change'
+            customerMobileInput.addEventListener('change', (e) => {
+                const mobile = e.target.value.trim();
+                console.log("customerMobileInput 'change' event. Value:", mobile);
+                if (customerCache[mobile]) {
+                    fillCustomerFields(customerCache[mobile]);
+                }
+                // REMOVED ELSE BLOCK: Do not clear other fields if no direct match by mobile.
+            });
+
+            // Added 'input' listeners to ensure datalist suggestions still show immediately as user types
+            customerNameInput.addEventListener('input', () => {
+                // This listener primarily ensures the datalist suggestions appear as the user types.
+                // The actual auto-fill of other fields happens on 'change'.
+                console.log("customerNameInput 'input' event: Suggestions should be visible.");
+            });
+
+            customerMobileInput.addEventListener('input', () => {
+                // This listener primarily ensures the datalist suggestions appear as the user types.
+                // The actual auto-fill of other fields happens on 'change'.
+                console.log("customerMobileInput 'input' event: Suggestions should be visible.");
+            });
+
+
+            const saveInvoice = async () => {
+                console.log("Starting saveInvoice...");
+                if (!userId) {
+                    showStatusMessage("Error: User not authenticated. Cannot save invoice.", "error");
+                    console.error("saveInvoice: userId is null. Cannot proceed.");
+                    return null; // Return null to indicate failure
+                }
+                loadingIndicator.textContent = 'Saving invoice data...';
+                loadingIndicator.style.display = 'block';
+
+                let finalInvoiceNumber = currentInvoiceId; // Start with the existing ID if available
+                // If currentInvoiceId is null, it's a new invoice (even if input has a predicted value)
+                const isNewInvoice = (currentInvoiceId === null); 
+                console.log("saveInvoice: Is new invoice?", isNewInvoice, "currentInvoiceId:", currentInvoiceId);
+
+                try {
+                    await runTransaction(db, async (transaction) => {
+                        console.log("saveInvoice: Running Firestore transaction.");
+                        const counterDocRef = doc(db, `artifacts/${appId}/public/data/counters`, 'invoiceNumber');
+                        const counterDoc = await transaction.get(counterDocRef);
+                        let currentSequentialNumber = 0;
+
+                        if (counterDoc.exists()) {
+                            currentSequentialNumber = counterDoc.data().currentValue || 0;
+                            console.log("saveInvoice: Current sequential number from counter document:", currentSequentialNumber);
+                        } else {
+                            console.log("saveInvoice: Counter document not found. Will initialize it to 0.");
+                        }
+
+                        if (isNewInvoice) {
+                            currentSequentialNumber++;
+                            finalInvoiceNumber = currentYear + String(currentSequentialNumber).padStart(4, '0');
+                            transaction.set(counterDocRef, { currentValue: currentSequentialNumber }); 
+                            console.log("saveInvoice: NEW invoice. Generated finalInvoiceNumber:", finalInvoiceNumber, "and updated counter to:", currentSequentialNumber);
+                        } else {
+                            // For an existing invoice, we retain its number. No counter increment.
+                            console.log("saveInvoice: EXISTING invoice. Retaining finalInvoiceNumber:", finalInvoiceNumber);
+                        }
+                        
+                        // Ensure finalInvoiceNumber is definitively set and valid for saving
+                        if (!finalInvoiceNumber || finalInvoiceNumber.startsWith(currentYear + "0000")) { // Added check for initial prediction pattern
+                            console.error("saveInvoice: Critical error: finalInvoiceNumber not properly determined within transaction. Was:", finalInvoiceNumber);
+                            throw new Error("Failed to generate or retrieve invoice number.");
+                        }
+
+                        const invoiceData = {
+                            invoiceNumber: finalInvoiceNumber, 
+                            invoiceDate: invoiceDateInput.value,
+                            gstin: gstinInput.value,
+                            pan: panInput.value,
+                            customerName: customerNameInput.value,
+                            customerAddress: customerAddressInput.value,
+                            customerMobile: customerMobileInput.value,
+                            customerEmail: customerEmailInput.value,
+                            customerGstin: customerGstinInput.value,
+                            customerPan: customerPanInput.value,
+                            transporterName: transporterNameInput.value,
+                            vehicleNo: vehicleNoInput.value,
+                            termsOfPayment: termsOfPaymentInput.value,
+                            items: JSON.parse(JSON.stringify(invoiceItems)),
+                            totals: {
+                                subtotal: parseFloat(subtotalSpan.textContent),
+                                igst: parseFloat(igstTaxSpan.textContent), // IGST Added
+                                cgst: parseFloat(cgstTaxSpan.textContent),
+                                sgst: parseFloat(sgstTaxSpan.textContent),
+                                totalTaxAmount: parseFloat(totalTaxAmountSpan.textContent),
+                                total: parseFloat(totalSpan.textContent)
+                            },
+                            igstRate: parseFloat(igstTaxRateInput.value), // IGST Added
+                            cgstRate: parseFloat(cgstTaxRateInput.value),
+                            sgstRate: parseFloat(sgstTaxRateInput.value),
+                            timestamp: Date.now(),
+                            creatorId: userId,
+                        };
+                        console.log("saveInvoice: Invoice data prepared for Firestore with invoiceNumber:", invoiceData.invoiceNumber);
+
+                        const invoiceDocRef = doc(db, `artifacts/${appId}/public/data/sharedInvoices`, finalInvoiceNumber);
+                        transaction.set(invoiceDocRef, invoiceData, { merge: true }); 
+                        console.log("saveInvoice: Firestore transaction set operation complete for invoice ID:", finalInvoiceNumber);
+
+                        // Save customer details after the invoice transaction commits
+                        // This uses the latest customer data from the form
+                        const currentCustomerFormData = {
+                            name: customerNameInput.value.trim(),
+                            address: customerAddressInput.value.trim(),
+                            mobile: customerMobileInput.value.trim(),
+                            email: customerEmailInput.value.trim(),
+                            gstin: customerGstinInput.value.trim(),
+                            pan: customerPanInput.value.trim()
+                        };
+                        console.log("saveInvoice: Calling saveCustomerDetails with:", currentCustomerFormData);
+                        await saveCustomerDetails(currentCustomerFormData); // Await this call within the transaction scope
+                    });
+
+                    // Update the input field and currentInvoiceId with the final number AFTER successful transaction
+                    invoiceNumberInput.value = finalInvoiceNumber; 
+                    currentInvoiceId = finalInvoiceNumber; // Update our internal state
+                    showStatusMessage("Invoice saved successfully!", "success");
+                    console.log("saveInvoice: Completed successfully. finalInvoiceNumber returned:", finalInvoiceNumber, "invoiceNumberInput:", invoiceNumberInput.value);
+                    return finalInvoiceNumber; // Return the successfully saved invoice number
+                } catch (e) {
+                    console.error("saveInvoice: Error saving invoice:", e);
+                    showStatusMessage(`Error saving invoice: ${e.message}`, "error");
+                    loadingIndicator.textContent = 'Error saving invoice.';
+                    return null; // Return null to indicate failure
+                } finally {
+                    loadingIndicator.style.display = 'none';
+                    loadingIndicator.textContent = 'Saving invoice...'; // Reset for next use
+                    console.log("saveInvoice: Finally block executed.");
+                }
+            };
+
+            const downloadAndSaveInvoice = async () => {
+                console.log("Starting downloadAndSaveInvoice...");
+                loadingIndicator.textContent = 'Saving invoice data...';
+                loadingIndicator.style.display = 'block';
+                
+                try {
+                    // Step 1: Save the invoice first to get the final invoice number
+                    console.log("downloadAndSaveInvoice: Calling saveInvoice. invoiceNumberInput.value (before save):", invoiceNumberInput.value, "currentInvoiceId:", currentInvoiceId);
+                    const savedInvoiceNumber = await saveInvoice(); 
+                    
+                    if (!savedInvoiceNumber) {
+                        console.error("downloadAndSaveInvoice: Invoice data save failed. Aborting PDF generation.");
+                        showStatusMessage("Invoice data save failed. PDF not generated.", "error");
+                        return; // Abort if save failed
+                    }
+
+                    console.log("downloadAndSaveInvoice: Invoice data saved successfully. Final invoice number:", savedInvoiceNumber);
+
+                    // Step 2: Now that the invoice is saved and currentInvoiceId/invoiceNumberInput.value are updated,
+                    // re-assemble the complete current data for preview/PDF generation.
+                    const currentInvoiceData = {
+                        invoiceNumber: savedInvoiceNumber, // Use the directly returned and confirmed savedInvoiceNumber
+                        invoiceDate: invoiceDateInput.value,
+                        gstin: gstinInput.value,
+                        pan: panInput.value,
+                        customerName: customerNameInput.value,
+                        customerAddress: customerAddressInput.value,
+                        customerMobile: customerMobileInput.value,
+                        customerEmail: customerEmailInput.value,
+                        customerGstin: customerGstinInput.value,
+                        customerPan: customerPanInput.value,
+                        transporterName: transporterNameInput.value,
+                        vehicleNo: vehicleNoInput.value,
+                        termsOfPayment: termsOfPaymentInput.value,
+                        items: JSON.parse(JSON.stringify(invoiceItems)), 
+                        totals: {
+                            subtotal: parseFloat(subtotalSpan.textContent),
+                            igst: parseFloat(igstTaxSpan.textContent), // IGST Added
+                            cgst: parseFloat(cgstTaxSpan.textContent),
+                            sgst: parseFloat(sgstTaxSpan.textContent),
+                            totalTaxAmount: parseFloat(totalTaxAmountSpan.textContent),
+                            total: parseFloat(totalSpan.textContent)
+                        },
+                        igstRate: parseFloat(igstTaxRateInput.value), // IGST Added
+                        cgstRate: parseFloat(cgstTaxRateInput.value),
+                        sgstRate: parseFloat(sgstTaxRateInput.value),
+                    };
+                    
+                    // Step 3: Generate the preview with the final, saved data
+                    console.log("downloadAndSaveInvoice: Calling generateInvoice with final data. InvoiceNumber:", currentInvoiceData.invoiceNumber);
+                    generateInvoice(currentInvoiceData); // This will also update previewInvoiceNumber and trigger QR code.
+
+                    // Give a moment for the DOM to fully update after generateInvoice, especially for QR code.
+                    loadingIndicator.textContent = 'Preparing PDF for download...';
+                    await new Promise(resolve => setTimeout(resolve, 500)); // Increased delay to 500ms
+
+                    // Step 4: Generate the PDF (which will now capture the correctly updated preview)
+                    loadingIndicator.textContent = 'Generating PDF...';
+                    const pdfGenerated = await downloadPDF();
+                    
+                    if (pdfGenerated) {
+                        showStatusMessage("Invoice saved and PDF downloaded successfully!", "success");
+                        downloadSaveBtn.style.display = 'none';
+                        newInvoiceBtn.style.display = 'inline-block';
+                    } else {
+                        console.error("downloadAndSaveInvoice: PDF generation failed after successful save.");
+                        showStatusMessage("PDF generation failed, but invoice was saved.", "error");
+                    }
+                } catch (error) {
+                    console.error("downloadAndSaveInvoice: An unexpected error occurred:", error);
+                    showStatusMessage(`An unexpected error occurred: ${error.message}`, "error");
+                } finally {
+                    loadingIndicator.style.display = 'none';
+                    loadingIndicator.textContent = 'Saving invoice...'; // Reset for next use
+                    console.log("downloadAndSaveInvoice finished.");
+                }
+            };
+
+            const loadInvoices = async () => {
+                if (!userId) {
+                    invoiceList.innerHTML = '<li>Authentication pending...</li>';
+                    console.warn("loadInvoices: userId is not set yet. Skipping load.");
+                    return; 
+                }
+                console.log("Starting loadInvoices for userId:", userId);
+                invoiceList.innerHTML = '<li>Loading invoices...</li>';
+                loadingIndicator.textContent = 'Loading invoices...';
+                loadingIndicator.style.display = 'block';
+
+                try {
+                    const invoicesCol = collection(db, `artifacts/${appId}/public/data/sharedInvoices`);
+                    const q = query(invoicesCol);
+                    const querySnapshot = await getDocs(q);
+                    
+                    allInvoices = []; // Clear previous cache
+                    querySnapshot.forEach(doc => {
+                        allInvoices.push({ id: doc.id, ...doc.data() });
+                    });
+                    allInvoices.sort((a, b) => b.timestamp - a.timestamp); // Sort once
+
+                    console.log(`Found ${allInvoices.length} invoices. Displaying filtered results.`);
+                    displayFilteredInvoices(); // Display all initially
+                    
+                    loadingIndicator.style.display = 'none';
+                    if (allInvoices.length === 0) {
+                        invoiceList.innerHTML = '<li>No invoices saved yet.</li>';
+                    }
+                } catch (e) {
+                    console.error("Error loading invoices: ", e);
+                    invoiceList.innerHTML = `<li>Error loading invoices: ${e.message}. Check console for details.</li>`;
+                    showStatusMessage(`Error loading invoices: ${e.message}`, "error");
+                    loadingIndicator.style.display = 'none';
+                }
+            };
+
+            // NEW: Function to display filtered invoices
+            const displayFilteredInvoices = () => {
+                const searchTerm = invoiceSearchInput.value.toLowerCase().trim();
+                invoiceList.innerHTML = ''; // Clear current list
+
+                const filteredInvoices = allInvoices.filter(invoice => {
+                    const customerName = (invoice.customerName || '').toLowerCase();
+                    const customerMobile = (invoice.customerMobile || '').toLowerCase();
+                    const invoiceNumber = (invoice.invoiceNumber || '').toLowerCase(); // Also allow search by invoice number
+
+                    return customerName.includes(searchTerm) || 
+                           customerMobile.includes(searchTerm) ||
+                           invoiceNumber.includes(searchTerm);
+                });
+
+                if (filteredInvoices.length === 0) {
+                    invoiceList.innerHTML = '<li>No matching invoices found.</li>';
+                    return;
+                }
+
+                filteredInvoices.forEach((invoice) => {
+                    const listItem = document.createElement('li');
+                    listItem.setAttribute('data-id', invoice.id);
+                    
+                    listItem.innerHTML = `
+                        <div class="invoice-info">
+                            <strong>${invoice.invoiceNumber}</strong> - ${invoice.customerName} (${formatIndianDate(new Date(invoice.invoiceDate))})
+                            ${invoice.creatorId === userId ? '<span style="font-style: italic; color: #666;"> (Your Invoice)</span>' : ''}
+                        </div>
+                        <div class="invoice-actions">
+                            <button class="view-btn">View</button>
+                            ${userId ? `<button class="delete-btn">Delete</button>` : ''}
+                        </div>
+                    `;
+                    invoiceList.appendChild(listItem);
+
+                    listItem.querySelector('.view-btn').addEventListener('click', () => {
+                        viewInvoice(invoice.id, invoice);
+                        showPage(createInvoicePage); 
+                    });
+                    
+                    const deleteBtn = listItem.querySelector('.delete-btn');
+                    if (deleteBtn) {
+                        deleteBtn.addEventListener('click', async (e) => {
+                            e.stopPropagation();
+                            const confirmed = await showConfirmation("Are you sure you want to delete this invoice?");
+                            if (confirmed) {
+                                deleteInvoice(invoice.id);
+                            }
+                        });
+                    }
+                });
+            };
+
+            const viewInvoice = (invoiceId, invoiceData) => {
+                console.log("Viewing invoice:", invoiceId, invoiceData);
+                currentInvoiceId = invoiceId; // Set currentInvoiceId when viewing an existing invoice
+                invoiceNumberInput.value = invoiceId;
+                invoiceDateInput.value = invoiceData.invoiceDate;
+                gstinInput.value = invoiceData.gstin;
+                panInput.value = invoiceData.pan;
+                customerNameInput.value = invoiceData.customerName;
+                customerAddressInput.value = invoiceData.customerAddress;
+                customerMobileInput.value = invoiceData.customerMobile;
+                customerEmailInput.value = invoiceData.customerEmail;
+                customerGstinInput.value = invoiceData.customerGstin;
+                customerPanInput.value = invoiceData.customerPan;
+                transporterNameInput.value = invoiceData.transporterName || '';
+                vehicleNoInput.value = invoiceData.vehicleNo || '';
+                termsOfPaymentInput.value = invoiceData.termsOfPayment || '';
+
+                // Load tax rates (including IGST, checking for older format)
+                igstTaxRateInput.value = invoiceData.igstRate !== undefined ? invoiceData.igstRate : 0;
+                cgstTaxRateInput.value = invoiceData.cgstRate !== undefined ? invoiceData.cgstRate : 2.5;
+                sgstTaxRateInput.value = invoiceData.sgstRate !== undefined ? invoiceData.sgstRate : 2.5;
+
+
+                itemTableBody.innerHTML = '';
+                invoiceItems = [];
+                const itemsToLoad = typeof invoiceData.items === 'string' ? JSON.parse(invoiceData.items) : invoiceData.items;
+                itemsToLoad.forEach(item => addItemRow(item));
+                updateTotals();
+
+                generateInvoice(invoiceData); 
+                statusMessageDiv.style.display = 'none';
+
+                document.querySelector('.invoice-form').style.display = 'none';
+                document.querySelector('#itemTable').style.display = 'none';
+                document.getElementById('addItemBtn').style.display = 'none';
+                document.querySelector('.totals').style.display = 'none';
+                document.getElementById('button-container').style.display = 'none';
+                document.getElementById('backToHomeFromCreate').style.display = 'none'; 
+                console.log("View Invoice UI adjusted.");
+            };
+
+            const deleteInvoice = async (invoiceId) => {
+                console.log("Attempting to delete invoice:", invoiceId);
+                if (!userId) {
+                    showStatusMessage("Error: User not authenticated. Cannot delete invoice.", "error");
+                    console.error("deleteInvoice: userId is null. Cannot proceed.");
+                    return;
+                }
+                loadingIndicator.textContent = 'Deleting invoice...';
+                loadingIndicator.style.display = 'block';
+
+                try {
+                    const docRef = doc(db, `artifacts/${appId}/public/data/sharedInvoices`, invoiceId);
+                    await deleteDoc(docRef);
+                    showStatusMessage("Invoice deleted successfully!", "success");
+                    loadInvoices(); // Reload invoices after deletion
+                    console.log(`Invoice ${invoiceId} deleted from Firestore.`);
+                }
+                catch (e) {
+                    console.error("Error deleting invoice: ", e);
+                    showStatusMessage(`Error deleting invoice: ${e.message}`, "error");
+                } finally {
+                    loadingIndicator.style.display = 'none';
+                    loadingIndicator.textContent = 'Saving invoice...';
+                    console.log("deleteInvoice finally block executed.");
+                }
+            };
+
+            // New function to handle initial page load based on URL parameters
+            const handleInitialLoad = async () => {
+                console.log("handleInitialLoad: Checking URL for invoiceId.");
+                const urlParams = new URLSearchParams(window.location.search);
+                const invoiceIdFromUrl = urlParams.get('viewInvoice');
+
+                if (invoiceIdFromUrl) {
+                    console.log("handleInitialLoad: invoiceId found in URL:", invoiceIdFromUrl);
+                    loadingIndicator.textContent = 'Loading invoice from link...';
+                    loadingIndicator.style.display = 'block';
+                    try {
+                        const docRef = doc(db, `artifacts/${appId}/public/data/sharedInvoices`, invoiceIdFromUrl);
+                        const docSnap = await getDoc(docRef);
+                        if (docSnap.exists()) {
+                            console.log("handleInitialLoad: Invoice data found in Firestore for:", invoiceIdFromUrl);
+                            viewInvoice(invoiceIdFromUrl, docSnap.data());
+                            showPage(createInvoicePage); 
+
+                            document.querySelector('.invoice-form').style.display = 'none';
+                            document.querySelector('#itemTable').style.display = 'none';
+                            document.getElementById('addItemBtn').style.display = 'none';
+                            document.querySelector('.totals').style.display = 'none';
+                            document.getElementById('button-container').style.display = 'none';
+                            document.getElementById('backToHomeFromCreate').style.display = 'none'; 
+
+                            showStatusMessage("Invoice loaded from QR link!", "success");
+                        } else {
+                            console.warn("handleInitialLoad: Invoice not found in Firestore for ID:", invoiceIdFromUrl);
+                            showStatusMessage("Invoice not found.", "error");
+                            showPage(landingPage); 
+                        }
+                    } catch (e) {
+                        console.error("handleInitialLoad: Error loading invoice from URL:", e);
+                        showStatusMessage(`Error loading invoice: ${e.message}`, "error");
+                        showPage(landingPage); 
+                    } finally {
+                        loadingIndicator.style.display = 'none';
+                        console.log("handleInitialLoad: finished for URL parameter flow.");
+                    }
+                } else {
+                    console.log("handleInitialLoad: No invoiceId in URL. Displaying landing page and initializing new invoice form.");
+                    showPage(landingPage); 
+                    newInvoice(); 
+                    updateTotals(); 
+                    console.log("handleInitialLoad: finished for default flow.");
+                }
+            };
+
+
+            addItemBtn.addEventListener('click', addItemRow);
+            generateInvoiceBtn.addEventListener('click', () => {
+                // When "Preview" is clicked, assemble data from form inputs for preview
+                const formDataForPreview = {
+                    invoiceNumber: invoiceNumberInput.value, // Will be the predicted number for new invoices
+                    invoiceDate: invoiceDateInput.value,
+                    gstin: gstinInput.value,
+                    pan: panInput.value,
+                    customerName: customerNameInput.value,
+                    customerAddress: customerAddressInput.value,
+                    customerMobile: customerMobileInput.value,
+                    customerEmail: customerEmailInput.value,
+                    customerGstin: customerGstinInput.value,
+                    customerPan: customerPanInput.value,
+                    transporterName: transporterNameInput.value,
+                    vehicleNo: vehicleNoInput.value,
+                    termsOfPayment: termsOfPaymentInput.value,
+                    items: JSON.parse(JSON.stringify(invoiceItems)), 
+                    totals: {
+                        subtotal: parseFloat(subtotalSpan.textContent),
+                        igst: parseFloat(igstTaxSpan.textContent), // IGST Added
+                        cgst: parseFloat(cgstTaxSpan.textContent),
+                        sgst: parseFloat(sgstTaxSpan.textContent),
+                        totalTaxAmount: parseFloat(totalTaxAmountSpan.textContent),
+                        total: parseFloat(totalSpan.textContent)
+                    },
+                    igstRate: parseFloat(igstTaxRateInput.value), // IGST Added
+                    cgstRate: parseFloat(cgstTaxRateInput.value),
+                    sgstRate: parseFloat(sgstTaxRateInput.value)
+                };
+                generateInvoice(formDataForPreview);
+            }); 
+            downloadSaveBtn.addEventListener('click', downloadAndSaveInvoice);
+            newInvoiceBtn.addEventListener('click', newInvoice);
+            invoiceSearchInput.addEventListener('input', displayFilteredInvoices); // NEW: Search input listener
+
+        });
+    </script>
+</body>
+</html>
